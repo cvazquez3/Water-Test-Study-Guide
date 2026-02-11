@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gaussian, SD, Control Charts & MDL – Interactive QA/QC Model</title>
+
+  <!--
+    Why this version fixes “Script error.”
+    - Many browsers show only “Script error.” with no stack when an exception originates in a cross‑origin script.
+    - Chart.js is loaded from a CDN (cross-origin). If it fails or throws, you may only see “Script error.”
+    - This page now:
+        1) waits for DOMContentLoaded
+        2) loads Chart.js with explicit onload/onerror
+        3) checks Chart presence before rendering
+        4) guards all element lookups
+        5) shows a user-friendly status banner
+        6) includes simple self-tests
+
+    If your network blocks CDNs, download Chart.js locally and change CHART_JS_SRC below.
+  -->
+
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: rgba(255, 255, 255, 0.06);
+      --card2: rgba(255, 255, 255, 0.09);
+      --text: rgba(255, 255, 255, 0.92);
+      --muted: rgba(255, 255, 255, 0.72);
+      --border: rgba(255, 255, 255, 0.12);
+      --focus: rgba(154, 213, 255, 0.35);
+      --danger: rgba(255, 138, 92, 0.38);
+      --ok: rgba(120, 255, 190, 0.28);
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(90,154,255,0.18), transparent 55%),
+        radial-gradient(900px 600px at 85% 30%, rgba(255,138,92,0.14), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 18px;
+      line-height: 1.35;
+    }
+
+    .container { max-width: 1100px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: clamp(22px, 3vw, 34px); }
+    .sub { margin: 0 0 16px; color: var(--muted); max-width: 92ch; }
+
+    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 980px) { .grid { grid-template-columns: 1.15fr 0.85fr; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .tab {
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 13px;
+    }
+    .tab[aria-selected="true"] {
+      background: rgba(154,213,255,0.12);
+      border-color: rgba(154,213,255,0.35);
+      color: var(--text);
+    }
+
+    .row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .row2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 760px) { .row2 { grid-template-columns: 1fr 1fr; } }
+
+    .label { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 13px; }
+
+    input[type=range], input[type=number] { width: 100%; }
+    input[type=number] {
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,0.25);
+      color: var(--text);
+      outline: none;
+    }
+    input[type=number]:focus { border-color: var(--focus); box-shadow: 0 0 0 4px rgba(154,213,255,0.18); }
+
+    .btnrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button {
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    button:hover { border-color: rgba(154,213,255,0.35); }
+
+    .kpi {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 760px) { .kpi { grid-template-columns: repeat(3, 1fr); } }
+    .kpi .box {
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,0.18);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .kpi .box .t { color: var(--muted); font-size: 12px; }
+    .kpi .box .v { font-size: 18px; margin-top: 4px; font-weight: 650; }
+
+    .callout {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 14px;
+      color: rgba(255,255,255,0.86);
+      font-size: 13px;
+    }
+
+    .small { font-size: 12px; color: var(--muted); }
+    a { color: #9ad5ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    canvas { width: 100% !important; height: 360px !important; }
+    @media (min-width: 980px) { canvas { height: 420px !important; } }
+
+    .hide { display: none; }
+
+    .status {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      background: rgba(0,0,0,0.18);
+      color: rgba(255,255,255,0.86);
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .status.ok { border-color: var(--ok); }
+    .status.bad { border-color: var(--danger); }
+    .status code { color: rgba(255,255,255,0.92); }
+
+    .tests {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+    }
+    .tests ul { margin: 8px 0 0 18px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Gaussian, SD, Control Charts & MDL</h1>
+    <p class="sub">
+      An intuitive QA/QC sandbox: adjust mean and standard deviation, shade ±1/2/3 SD zones,
+      simulate replicate measurements, view a control chart (±2σ warning, ±3σ action), and estimate MDL.
+      Built for training and SOP support.
+    </p>
+
+    <div id="status" class="status" role="status" aria-live="polite">Loading…</div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="tabs" role="tablist" aria-label="Views">
+          <button class="tab" id="tabDist" role="tab" aria-selected="true" aria-controls="panelDist" type="button">Gaussian + SD Zones</button>
+          <button class="tab" id="tabQC" role="tab" aria-selected="false" aria-controls="panelQC" type="button">Control Chart (QC)</button>
+          <button class="tab" id="tabMDL" role="tab" aria-selected="false" aria-controls="panelMDL" type="button">MDL Demo</button>
+        </div>
+
+        <div id="panelDist" role="tabpanel" aria-labelledby="tabDist">
+          <canvas id="distChart"></canvas>
+          <div class="callout" style="margin-top:10px;">
+            <strong>Interpretation:</strong> Narrow curve = high precision (small SD). Wide curve = low precision (large SD).
+            Shaded bands show the classic 68–95–99.7% intuition: about 68% within ±1 SD, 95% within ±2 SD, 99.7% within ±3 SD.
+          </div>
+        </div>
+
+        <div id="panelQC" class="hide" role="tabpanel" aria-labelledby="tabQC">
+          <canvas id="qcChart"></canvas>
+          <div class="callout" style="margin-top:10px;">
+            <strong>QC intuition:</strong> If the process is stable and errors are mostly random (Gaussian-ish),
+            most points should fall within ±2σ and nearly all within ±3σ. Points beyond ±3σ are strong evidence of an out-of-control condition.
+          </div>
+        </div>
+
+        <div id="panelMDL" class="hide" role="tabpanel" aria-labelledby="tabMDL">
+          <canvas id="mdlChart"></canvas>
+          <div class="callout" style="margin-top:10px;">
+            <strong>MDL intuition:</strong> The method detection limit grows with noise (SD).
+            Here we use the common MDL structure: <em>MDL ≈ t × s</em>.
+            This is a training visualization—always follow your lab’s validated MDL procedure.
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="row2">
+            <div>
+              <div class="label"><span>Mean (target concentration)</span><span><strong id="meanVal">50</strong></span></div>
+              <input type="range" id="meanSlider" min="0" max="200" value="50" />
+            </div>
+            <div>
+              <div class="label"><span>Standard deviation (precision)</span><span><strong id="sdVal">5</strong></span></div>
+              <input type="range" id="sdSlider" min="0.5" max="40" step="0.5" value="5" />
+            </div>
+          </div>
+
+          <div class="row2">
+            <div>
+              <div class="label"><span># measurements to simulate</span><span class="small">(replicates / points)</span></div>
+              <input type="number" id="nPoints" min="5" max="200" step="1" value="30" />
+            </div>
+            <div>
+              <div class="label"><span>Bias (systematic shift)</span><span><strong id="biasVal">0</strong></span></div>
+              <input type="range" id="biasSlider" min="-50" max="50" step="1" value="0" />
+            </div>
+          </div>
+
+          <div class="row2">
+            <div>
+              <div class="label"><span>Outlier rate</span><span><strong id="outlierVal">0%</strong></span></div>
+              <input type="range" id="outlierSlider" min="0" max="10" step="1" value="0" />
+            </div>
+            <div>
+              <div class="label"><span>Outlier severity</span><span class="small">(×SD)</span> <strong id="outlierSevVal">5</strong></div>
+              <input type="range" id="outlierSevSlider" min="2" max="12" step="1" value="5" />
+            </div>
+          </div>
+
+          <div class="btnrow" style="margin-top:6px;">
+            <button id="btnSim" type="button">Simulate data</button>
+            <button id="btnReset" type="button">Reset</button>
+            <span class="small">Tip: add bias/outliers to see how QC flags problems.</span>
+          </div>
+
+          <div class="kpi" style="margin-top:12px;">
+            <div class="box">
+              <div class="t">Simulated mean</div>
+              <div class="v" id="kpiMean">—</div>
+            </div>
+            <div class="box">
+              <div class="t">Simulated SD</div>
+              <div class="v" id="kpiSD">—</div>
+            </div>
+            <div class="box">
+              <div class="t" id="kpiRightLabel">RSD (%)</div>
+              <div class="v" id="kpiRSD">—</div>
+            </div>
+          </div>
+
+          <div class="callout" style="margin-top:12px;">
+            <strong>How to use this in an SOP/training page:</strong>
+            <ul style="margin:8px 0 0 18px;">
+              <li>Show what “good precision” looks like (small SD) vs “bad precision” (large SD).</li>
+              <li>Explain control chart limits: ±2σ warning and ±3σ action thresholds.</li>
+              <li>Demonstrate why MDL increases when SD increases.</li>
+            </ul>
+          </div>
+
+          <div class="tests">
+            <strong>Self-tests</strong> <span class="small">(open DevTools console for details)</span>
+            <ul id="testList"></ul>
+          </div>
+
+          <p class="small" style="margin-top:10px;">
+            If you see “Chart.js failed to load”, your network may block CDNs. Download Chart.js locally and update <code>CHART_JS_SRC</code> in the script.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // What should happen when it works (expected behavior):
+    // 1) The Gaussian chart renders with shaded ±1/2/3 SD zones.
+    // 2) Clicking tabs switches between Distribution / QC / MDL.
+    // 3) “Simulate data” generates new points and updates QC + MDL.
+    // If you want different behavior (e.g., MDL uses a separate low-level mean), tell me.
+
+    // Change this to a local path if CDN is blocked, e.g. "vendor/chart.umd.min.js"
+    const CHART_JS_SRC = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const statusEl = document.getElementById('status');
+      const testList = document.getElementById('testList');
+
+      function setStatus(kind, html) {
+        statusEl.classList.remove('ok', 'bad');
+        statusEl.classList.add(kind);
+        statusEl.innerHTML = html;
+      }
+
+      function addTest(name, pass, details = '') {
+        const li = document.createElement('li');
+        li.textContent = `${pass ? '✓' : '✗'} ${name}${details ? ' — ' + details : ''}`;
+        li.style.color = pass ? 'rgba(180,255,210,0.95)' : 'rgba(255,190,160,0.95)';
+        testList.appendChild(li);
+        if (!pass) console.error('[Self-test failed]', name, details);
+      }
+
+      // Global error visibility (helps when stack is otherwise missing)
+      window.addEventListener('error', (e) => {
+        // If Chart.js throws cross-origin, browsers may still mask details,
+        // but we at least show that something went wrong.
+        if (e?.message) {
+          console.error('Window error:', e.message, e.error);
+        }
+      });
+      window.addEventListener('unhandledrejection', (e) => {
+        console.error('Unhandled promise rejection:', e.reason);
+      });
+
+      function loadChartJs() {
+        return new Promise((resolve, reject) => {
+          if (typeof Chart !== 'undefined') return resolve();
+          const s = document.createElement('script');
+          s.src = CHART_JS_SRC;
+          // NOTE: crossorigin can improve debuggability when the CDN sends proper CORS headers.
+          s.crossOrigin = 'anonymous';
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('Chart.js failed to load'));
+          document.head.appendChild(s);
+        });
+      }
+
+      // ---------- Math utilities ----------
+      function gaussianPdf(x, mean, sd) {
+        const z = (x - mean) / sd;
+        return (1 / (sd * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * z * z);
+      }
+      function randn() {
+        let u = 0, v = 0;
+        while (u === 0) u = Math.random();
+        while (v === 0) v = Math.random();
+        return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      }
+      function mean(arr) {
+        if (!arr.length) return NaN;
+        return arr.reduce((a, b) => a + b, 0) / arr.length;
+      }
+      function sdSample(arr) {
+        const n = arr.length;
+        if (n < 2) return NaN;
+        const m = mean(arr);
+        const ss = arr.reduce((acc, x) => acc + (x - m) * (x - m), 0);
+        return Math.sqrt(ss / (n - 1));
+      }
+      function tCritical99OneSided(df) {
+        const table = [
+          { df: 4, t: 3.747 },
+          { df: 5, t: 3.365 },
+          { df: 6, t: 3.143 },
+          { df: 7, t: 2.998 },
+          { df: 8, t: 2.896 },
+          { df: 9, t: 2.821 },
+          { df: 10, t: 2.764 },
+          { df: 12, t: 2.681 },
+          { df: 15, t: 2.602 },
+          { df: 20, t: 2.528 },
+          { df: 30, t: 2.457 },
+          { df: 60, t: 2.390 },
+          { df: 120, t: 2.358 },
+          { df: 200, t: 2.345 },
+        ];
+        if (df <= table[0].df) return table[0].t;
+        if (df >= table[table.length - 1].df) return table[table.length - 1].t;
+        for (let i = 0; i < table.length - 1; i++) {
+          const a = table[i], b = table[i + 1];
+          if (df >= a.df && df <= b.df) {
+            const w = (df - a.df) / (b.df - a.df);
+            return a.t * (1 - w) + b.t * w;
+          }
+        }
+        return 2.5;
+      }
+
+      // ---------- App ----------
+      function app() {
+        const els = {
+          // Controls
+          meanSlider: document.getElementById('meanSlider'),
+          sdSlider: document.getElementById('sdSlider'),
+          biasSlider: document.getElementById('biasSlider'),
+          outlierSlider: document.getElementById('outlierSlider'),
+          outlierSevSlider: document.getElementById('outlierSevSlider'),
+          nPoints: document.getElementById('nPoints'),
+          btnSim: document.getElementById('btnSim'),
+          btnReset: document.getElementById('btnReset'),
+          // Labels
+          meanVal: document.getElementById('meanVal'),
+          sdVal: document.getElementById('sdVal'),
+          biasVal: document.getElementById('biasVal'),
+          outlierVal: document.getElementById('outlierVal'),
+          outlierSevVal: document.getElementById('outlierSevVal'),
+          // KPI
+          kpiMean: document.getElementById('kpiMean'),
+          kpiSD: document.getElementById('kpiSD'),
+          kpiRightLabel: document.getElementById('kpiRightLabel'),
+          kpiRSD: document.getElementById('kpiRSD'),
+          // Canvases
+          distCanvas: document.getElementById('distChart'),
+          qcCanvas: document.getElementById('qcChart'),
+          mdlCanvas: document.getElementById('mdlChart'),
+          // Tabs
+          tabDist: document.getElementById('tabDist'),
+          tabQC: document.getElementById('tabQC'),
+          tabMDL: document.getElementById('tabMDL'),
+          panelDist: document.getElementById('panelDist'),
+          panelQC: document.getElementById('panelQC'),
+          panelMDL: document.getElementById('panelMDL'),
+        };
+
+        const must = ['meanSlider','sdSlider','nPoints','btnSim','btnReset','distCanvas','qcCanvas','mdlCanvas'];
+        const missing = must.filter(k => !els[k]);
+        addTest('Required elements exist', missing.length === 0, missing.length ? `Missing: ${missing.join(', ')}` : '');
+        if (missing.length) {
+          setStatus('bad', `<strong>Missing required elements:</strong> <code>${missing.join(', ')}</code>. Check HTML IDs.`);
+          return;
+        }
+
+        function getParams() {
+          return {
+            mean: Number(els.meanSlider.value),
+            sd: Number(els.sdSlider.value),
+            bias: Number(els.biasSlider.value || 0),
+            outlierRate: Number(els.outlierSlider.value || 0) / 100,
+            outlierSev: Number(els.outlierSevSlider.value || 5),
+            n: Math.max(5, Math.min(200, Number(els.nPoints.value || 30))),
+          };
+        }
+
+        function syncLabels() {
+          const p = getParams();
+          els.meanVal.textContent = String(p.mean);
+          els.sdVal.textContent = String(p.sd);
+          els.biasVal.textContent = String(p.bias);
+          els.outlierVal.textContent = `${Math.round(p.outlierRate * 100)}%`;
+          els.outlierSevVal.textContent = String(p.outlierSev);
+        }
+
+        function buildDistSeries(meanV, sdV) {
+          const safeSd = Math.max(0.001, sdV);
+          const xMin = meanV - 4 * safeSd;
+          const xMax = meanV + 4 * safeSd;
+          const step = (xMax - xMin) / 220;
+
+          const xs = [];
+          const ys = [];
+          for (let x = xMin; x <= xMax; x += step) {
+            xs.push(x);
+            ys.push(gaussianPdf(x, meanV, safeSd));
+          }
+
+          const zone = (k) => {
+            const vals = [];
+            const lo = meanV - k * safeSd;
+            const hi = meanV + k * safeSd;
+            for (let x = xMin; x <= xMax; x += step) {
+              vals.push((x >= lo && x <= hi) ? gaussianPdf(x, meanV, safeSd) : null);
+            }
+            return vals;
+          };
+
+          return { xs, ys, z1: zone(1), z2: zone(2), z3: zone(3) };
+        }
+
+        let distChart, qcChart, mdlChart;
+
+        function initDistChart() {
+          const ctx = els.distCanvas.getContext('2d');
+          const d = buildDistSeries(50, 5);
+          distChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+              labels: d.xs,
+              datasets: [
+                { label: '±3 SD (~99.7%)', data: d.z3, fill: true, pointRadius: 0, borderWidth: 0, backgroundColor: 'rgba(154,213,255,0.10)' },
+                { label: '±2 SD (~95%)', data: d.z2, fill: true, pointRadius: 0, borderWidth: 0, backgroundColor: 'rgba(154,213,255,0.18)' },
+                { label: '±1 SD (~68%)', data: d.z1, fill: true, pointRadius: 0, borderWidth: 0, backgroundColor: 'rgba(154,213,255,0.28)' },
+                { label: 'Gaussian (PDF)', data: d.ys, borderWidth: 2, pointRadius: 0, fill: false },
+              ]
+            },
+            options: {
+              responsive: true,
+              animation: false,
+              interaction: { mode: 'index', intersect: false },
+              plugins: {
+                legend: { labels: { color: 'rgba(255,255,255,0.8)' } },
+                tooltip: { callbacks: { title: (items) => `x = ${Number(items[0].label).toFixed(2)}` } },
+              },
+              scales: {
+                x: { title: { display: true, text: 'Measurement value', color: 'rgba(255,255,255,0.8)' }, ticks: { color: 'rgba(255,255,255,0.7)' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+                y: { title: { display: true, text: 'Probability density', color: 'rgba(255,255,255,0.8)' }, ticks: { color: 'rgba(255,255,255,0.7)' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+              }
+            }
+          });
+        }
+
+        function updateDistChart(meanV, sdV) {
+          const d = buildDistSeries(meanV, sdV);
+          distChart.data.labels = d.xs;
+          distChart.data.datasets[0].data = d.z3;
+          distChart.data.datasets[1].data = d.z2;
+          distChart.data.datasets[2].data = d.z1;
+          distChart.data.datasets[3].data = d.ys;
+          distChart.update();
+        }
+
+        function simulateMeasurements(p) {
+          const points = [];
+          const baseMean = p.mean + p.bias;
+          for (let i = 0; i < p.n; i++) {
+            let x = baseMean + p.sd * randn();
+            if (Math.random() < p.outlierRate) {
+              const direction = Math.random() < 0.5 ? -1 : 1;
+              x = x + direction * p.outlierSev * p.sd;
+            }
+            points.push(x);
+          }
+          return points;
+        }
+
+        function updateKPIs(points) {
+          const m = mean(points);
+          const s = sdSample(points);
+          const rsd = (m !== 0) ? (s / Math.abs(m)) * 100 : NaN;
+          els.kpiMean.textContent = isFinite(m) ? m.toFixed(3) : '—';
+          els.kpiSD.textContent = isFinite(s) ? s.toFixed(3) : '—';
+          els.kpiRightLabel.textContent = 'RSD (%)';
+          els.kpiRSD.textContent = isFinite(rsd) ? rsd.toFixed(2) : '—';
+          return { m, s };
+        }
+
+        function makeQcChart(points, center, s) {
+          const ctx = els.qcCanvas.getContext('2d');
+          const labels = points.map((_, i) => String(i + 1));
+          const line = (value) => labels.map(() => value);
+
+          const ucl2 = center + 2 * s;
+          const lcl2 = center - 2 * s;
+          const ucl3 = center + 3 * s;
+          const lcl3 = center - 3 * s;
+
+          if (qcChart) qcChart.destroy();
+          qcChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [
+                { label: 'Measurements', data: points, borderWidth: 2, pointRadius: 3, fill: false },
+                { label: 'Center (mean)', data: line(center), borderWidth: 1, pointRadius: 0, borderDash: [6, 4] },
+                { label: '+2σ (warning)', data: line(ucl2), borderWidth: 1, pointRadius: 0, borderDash: [4, 4] },
+                { label: '-2σ (warning)', data: line(lcl2), borderWidth: 1, pointRadius: 0, borderDash: [4, 4] },
+                { label: '+3σ (action)', data: line(ucl3), borderWidth: 1, pointRadius: 0, borderDash: [2, 4] },
+                { label: '-3σ (action)', data: line(lcl3), borderWidth: 1, pointRadius: 0, borderDash: [2, 4] },
+              ]
+            },
+            options: {
+              responsive: true,
+              animation: false,
+              plugins: {
+                legend: { labels: { color: 'rgba(255,255,255,0.8)' } },
+                tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${Number(c.parsed.y).toFixed(3)}` } }
+              },
+              scales: {
+                x: { title: { display: true, text: 'Run order', color: 'rgba(255,255,255,0.8)' }, ticks: { color: 'rgba(255,255,255,0.7)' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+                y: { title: { display: true, text: 'Result', color: 'rgba(255,255,255,0.8)' }, ticks: { color: 'rgba(255,255,255,0.7)' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+              }
+            }
+          });
+
+          const beyond3 = points.filter(x => x > ucl3 || x < lcl3).length;
+          const beyond2 = points.filter(x => x > ucl2 || x < lcl2).length;
+          if (beyond3 > 0) els.kpiRSD.title = `⚠ ${beyond3} point(s) beyond ±3σ`;
+          else if (beyond2 > 0) els.kpiRSD.title = `⚐ ${beyond2} point(s) beyond ±2σ`;
+          else els.kpiRSD.title = '✓ All points within ±2σ';
+        }
+
+        function makeMdlChart(points, mdl, center) {
+          const ctx = els.mdlCanvas.getContext('2d');
+          const labels = points.map((_, i) => String(i + 1));
+          const line = (value) => labels.map(() => value);
+
+          if (mdlChart) mdlChart.destroy();
+          mdlChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [
+                { label: 'Low-level replicates', data: points, borderWidth: 0, pointRadius: 4, showLine: false },
+                { label: 'Mean', data: line(center), borderWidth: 1, pointRadius: 0, borderDash: [6, 4] },
+                { label: 'Mean + MDL', data: line(center + mdl), borderWidth: 1, pointRadius: 0, borderDash: [2, 4] },
+                { label: 'Mean - MDL', data: line(center - mdl), borderWidth: 1, pointRadius: 0, borderDash: [2, 4] },
+              ]
+            },
+            options: {
+              responsive: true,
+              animation: false,
+              plugins: { legend: { labels: { color: 'rgba(255,255,255,0.8)' } } },
+              scales: {
+                x: { title: { display: true, text: 'Replicate #', color: 'rgba(255,255,255,0.8)' }, ticks: { color: 'rgba(255,255,255,0.7)' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+                y: { title: { display: true, text: 'Measured signal', color: 'rgba(255,255,255,0.8)' }, ticks: { color: 'rgba(255,255,255,0.7)' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+              }
+            }
+          });
+        }
+
+        function updateMDL(points) {
+          const s = sdSample(points);
+          const n = points.length;
+          const df = Math.max(4, n - 1);
+          const t = tCritical99OneSided(df);
+          const mdl = t * s;
+          const m = mean(points);
+          els.kpiMean.textContent = isFinite(m) ? m.toFixed(3) : '—';
+          els.kpiSD.textContent = isFinite(s) ? s.toFixed(3) : '—';
+          els.kpiRightLabel.textContent = 'MDL (≈ t×s)';
+          els.kpiRSD.textContent = isFinite(mdl) ? mdl.toFixed(3) : '—';
+          makeMdlChart(points, mdl, m);
+        }
+
+        // Tabs
+        const tabs = [
+          { tab: els.tabDist, panel: els.panelDist },
+          { tab: els.tabQC, panel: els.panelQC },
+          { tab: els.tabMDL, panel: els.panelMDL },
+        ];
+        function setTab(activeId) {
+          for (const t of tabs) {
+            const on = t.tab.id === activeId;
+            t.tab.setAttribute('aria-selected', String(on));
+            t.panel.classList.toggle('hide', !on);
+          }
+        }
+        tabs.forEach(t => t.tab.addEventListener('click', () => setTab(t.tab.id)));
+
+        function refreshAll() {
+          syncLabels();
+          const p = getParams();
+          updateDistChart(p.mean, p.sd);
+        }
+
+        function runSimulation() {
+          syncLabels();
+          const p = getParams();
+          const points = simulateMeasurements(p);
+          const stats = updateKPIs(points);
+          makeQcChart(points, stats.m, stats.s);
+          updateMDL(points);
+        }
+
+        // Wiring
+        els.meanSlider.addEventListener('input', refreshAll);
+        els.sdSlider.addEventListener('input', refreshAll);
+        els.biasSlider.addEventListener('input', syncLabels);
+        els.outlierSlider.addEventListener('input', syncLabels);
+        els.outlierSevSlider.addEventListener('input', syncLabels);
+
+        els.btnSim.addEventListener('click', runSimulation);
+        els.btnReset.addEventListener('click', () => {
+          els.meanSlider.value = 50;
+          els.sdSlider.value = 5;
+          els.biasSlider.value = 0;
+          els.outlierSlider.value = 0;
+          els.outlierSevSlider.value = 5;
+          els.nPoints.value = 30;
+          setTab('tabDist');
+          refreshAll();
+          els.kpiMean.textContent = '—';
+          els.kpiSD.textContent = '—';
+          els.kpiRightLabel.textContent = 'RSD (%)';
+          els.kpiRSD.textContent = '—';
+        });
+
+        // Self-tests (more added)
+        addTest('gaussianPdf at mean is finite', Number.isFinite(gaussianPdf(0, 0, 1)));
+        addTest('sdSample([1,2,3]) is ~1', Math.abs(sdSample([1,2,3]) - 1) < 1e-9);
+        addTest('tCritical returns finite', Number.isFinite(tCritical99OneSided(10)));
+
+        // Init charts
+        initDistChart();
+        refreshAll();
+        runSimulation();
+
+        setStatus('ok', `Loaded. Charts should render. If you still see “Script error”, open DevTools → Console and check for CDN/network blocks. <br/><span class="small">Chart.js source: <code>${CHART_JS_SRC}</code></span>`);
+      }
+
+      // Load Chart.js first, then start app.
+      setStatus('ok', `Loading Chart.js… <span class="small">(<code>${CHART_JS_SRC}</code>)</span>`);
+      loadChartJs()
+        .then(() => {
+          addTest('Chart.js loaded', typeof Chart !== 'undefined');
+          app();
+        })
+        .catch((err) => {
+          addTest('Chart.js loaded', false, err.message);
+          setStatus('bad',
+            `<strong>Chart.js failed to load.</strong><br/>` +
+            `This is usually because the CDN is blocked or you opened the file without a server.<br/>` +
+            `Fix: run <code>python -m http.server 8000</code> in the site folder and open <code>http://localhost:8000/gaussian_model.html</code>.<br/>` +
+            `If your workplace blocks CDNs, download Chart.js locally and set <code>CHART_JS_SRC</code> to a local file.`
+          );
+          console.error(err);
+        });
+    });
+  </script>
+</body>
+</html>

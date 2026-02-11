@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Standard Methods (23rd ed.) – Organized Index</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="jump" aria-label="Quick navigation">
+        <a href="#index">Index</a>
+        <a href="#parts">Parts</a>
+      </div>
+      <div class="meta">Click a method/section to open its SOP page</div>
+    </div>
+  </div>
+
+  <header>
+  <h1 style="margin:0 0 8px;font-size:clamp(22px,3vw,34px);letter-spacing:.2px;">
+    Standard Methods (23rd Edition) – Web Index
+  </h1>
+
+  <p class="meta" style="max-width:90ch;margin:0;">
+    This is a searchable, clickable index built from the book’s table of contents.
+    Each section links to a starter SOP template page you can edit for your lab.
+  </p>
+
+  <!-- NEW QA TRAINING LINK -->
+  <p style="margin-top:12px;">
+    <a href="gaussian_model.html" class="tag">
+      QA/QC Training Simulator
+    </a>
+  </p>
+</header>
+
+
+  <main>
+    <section class="toolbar" id="index" role="search" aria-label="Search sections">
+      <label for="q" class="meta" style="min-width:110px;">Search</label>
+      <input id="q" type="search" placeholder="Type: solids, hardness, QA/QC, chloride..." autocomplete="off" />
+      <span class="meta" id="count"></span>
+    </section>
+
+    <section class="card" id="parts">
+      <div class="card-header">
+        <h2>Sections (click to open SOP)</h2>
+        <div class="meta">Source: Table of Contents</div>
+      </div>
+      <div style="overflow:auto;">
+        <table aria-label="Standard Methods sections table">
+          <thead>
+            <tr>
+              <th style="width:10%;">Code</th>
+              <th>Title</th>
+              <th style="width:12%;">Part</th>
+              <th style="width:16%;">Book page ref</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Generated from the book’s Table of Contents. Edit any SOP page under <code>sections/</code>.
+  </footer>
+
+  <script>
+    const SECTIONS = [{"sec": "1010", "title": "INTRODUCTION", "page": "1-1", "part": "1000", "href": "sections/1010.html"}, {"sec": "1020", "title": "QUALITY ASSURANCE", "page": "1-6", "part": "1000", "href": "sections/1020.html"}, {"sec": "1030", "title": "DATAQUALITY", "page": "1-16", "part": "1000", "href": "sections/1030.html"}, {"sec": "1050", "title": "EXPRESSION OF RESULTS", "page": "1-28", "part": "1000", "href": "sections/1050.html"}, {"sec": "1080", "title": "REAGENT WATER", "page": "1-47", "part": "1000", "href": "sections/1080.html"}, {"sec": "2010", "title": "INTRODUCTION", "page": "2-1", "part": "2000", "href": "sections/2010.html"}, {"sec": "2020", "title": "QUALITY ASSURANCE /QUALITY CONTROL", "page": "2-1", "part": "2000", "href": "sections/2020.html"}, {"sec": "2110", "title": "APPEARANCE", "page": "2-5", "part": "2000", "href": "sections/2110.html"}, {"sec": "2120", "title": "COLOR", "page": "2-5", "part": "2000", "href": "sections/2120.html"}, {"sec": "2130", "title": "TURBIDITY", "page": "2-12", "part": "2000", "href": "sections/2130.html"}, {"sec": "2150", "title": "ODOR", "page": "2-15", "part": "2000", "href": "sections/2150.html"}, {"sec": "2160", "title": "TASTE", "page": "2-22", "part": "2000", "href": "sections/2160.html"}, {"sec": "2170", "title": "FLAVOR PROFILE ANALYSIS", "page": "2-25", "part": "2000", "href": "sections/2170.html"}, {"sec": "2310", "title": "ACIDITY", "page": "2-33", "part": "2000", "href": "sections/2310.html"}, {"sec": "2320", "title": "ALKALINITY", "page": "2-36", "part": "2000", "href": "sections/2320.html"}, {"sec": "2330", "title": "CALCIUM CARBONATE SATURATION", "page": "2-39", "part": "2000", "href": "sections/2330.html"}, {"sec": "2340", "title": "HARDNESS", "page": "2-48", "part": "2000", "href": "sections/2340.html"}, {"sec": "2350", "title": "OXIDANT DEMAND /REQUIREMENT", "page": "2-51", "part": "2000", "href": "sections/2350.html"}, {"sec": "2510", "title": "CONDUCTIVITY", "page": "2-56", "part": "2000", "href": "sections/2510.html"}, {"sec": "2520", "title": "SALINITY", "page": "2-59", "part": "2000", "href": "sections/2520.html"}, {"sec": "2530", "title": "FLOATABLES", "page": "2-62", "part": "2000", "href": "sections/2530.html"}, {"sec": "2540", "title": "SOLIDS", "page": "2-66", "part": "2000", "href": "sections/2540.html"}, {"sec": "2550", "title": "TEMPERATURE", "page": "2-74", "part": "2000", "href": "sections/2550.html"}, {"sec": "2570", "title": "ASBESTOS", "page": "2-83", "part": "2000", "href": "sections/2570.html"}, {"sec": "2710", "title": "TESTS ONSLUDGES", "page": "2-92", "part": "2000", "href": "sections/2710.html"}, {"sec": "2810", "title": "DISSOLVED GASSUPERSATURATION", "page": "2-105", "part": "2000", "href": "sections/2810.html"}, {"sec": "3010", "title": "INTRODUCTION", "page": "3-1", "part": "3000", "href": "sections/3010.html"}, {"sec": "3020", "title": "QUALITY ASSURANCE /QUALITY CONTROL", "page": "3-3", "part": "3000", "href": "sections/3020.html"}, {"sec": "3030", "title": "PRELIMINARY TREATMENT OF SAMPLES", "page": "3-7", "part": "3000", "href": "sections/3030.html"}, {"sec": "3500", "title": "OTHER METALS", "page": "3-106", "part": "3000", "href": "sections/3500.html"}, {"sec": "4010", "title": "INTRODUCTION", "page": "4-1", "part": "4000", "href": "sections/4010.html"}, {"sec": "4020", "title": "QUALITY ASSURANCE /QUALITY CONTROL", "page": "4-1", "part": "4000", "href": "sections/4020.html"}, {"sec": "5010", "title": "INTRODUCTION", "page": "5-1", "part": "5000", "href": "sections/5010.html"}, {"sec": "5020", "title": "QUALITY ASSURANCE /QUALITY CONTROL", "page": "5-1", "part": "5000", "href": "sections/5020.html"}, {"sec": "5220", "title": "CHEMICAL OXYGEN DEMAND (COD)", "page": "5-17", "part": "5000", "href": "sections/5220.html"}, {"sec": "5310", "title": "TOTAL ORGANIC CARBON (TOC)", "page": "5-23", "part": "5000", "href": "sections/5310.html"}, {"sec": "5320", "title": "DISSOLVED ORGANIC HALOGEN", "page": "5-31", "part": "5000", "href": "sections/5320.html"}, {"sec": "5530", "title": "PHENOLS", "page": "5-49", "part": "5000", "href": "sections/5530.html"}, {"sec": "5540", "title": "SURFACTANTS", "page": "5-53", "part": "5000", "href": "sections/5540.html"}, {"sec": "5550", "title": "TANNIN AND LIGNIN", "page": "5-61", "part": "5000", "href": "sections/5550.html"}, {"sec": "5560", "title": "ORGANIC AND VOLATILE ACIDS", "page": "5-62", "part": "5000", "href": "sections/5560.html"}, {"sec": "6010", "title": "INTRODUCTION", "page": "6-1", "part": "6000", "href": "sections/6010.html"}, {"sec": "6200", "title": "VOLATILE ORGANIC COMPOUNDS", "page": "6-30", "part": "6000", "href": "sections/6200.html"}, {"sec": "6420", "title": "PHENOLS .................... 6-87A. Introduction", "page": "6-87", "part": "6000", "href": "sections/6420.html"}, {"sec": "6431", "title": "POLYCHLORINATED BIPHENYLS (PCB S)", "page": "6-93", "part": "6000", "href": "sections/6431.html"}, {"sec": "6450", "title": "NITROSAMINES", "page": "6-99", "part": "6000", "href": "sections/6450.html"}, {"sec": "6610", "title": "CARBAMATE PESTICIDES", "page": "6-112", "part": "6000", "href": "sections/6610.html"}, {"sec": "6630", "title": "ORGANOCHLORINE PESTICIDES", "page": "6-121", "part": "6000", "href": "sections/6630.html"}, {"sec": "6651", "title": "GLYPHOSATE HERBICIDE", "page": "6-146", "part": "6000", "href": "sections/6651.html"}, {"sec": "7010", "title": "INTRODUCTION", "page": "7-1", "part": "7000", "href": "sections/7010.html"}, {"sec": "7020", "title": "QUALITY SYSTEM", "page": "7-3", "part": "7000", "href": "sections/7020.html"}, {"sec": "7030", "title": "COUNTING INSTRUMENTS", "page": "7-13", "part": "7000", "href": "sections/7030.html"}, {"sec": "7040", "title": "FACILITIES", "page": "7-19", "part": "7000", "href": "sections/7040.html"}, {"sec": "7120", "title": "GAMMA -EMITTING RADIONUCLIDES", "page": "7-26", "part": "7000", "href": "sections/7120.html"}, {"sec": "8010", "title": "INTRODUCTION", "page": "8-1", "part": "8000", "href": "sections/8010.html"}, {"sec": "8030", "title": "MUTAGENESIS", "page": "8-30", "part": "8000", "href": "sections/8030.html"}, {"sec": "8050", "title": "BACTERIAL BIOLUMINESCENCE", "page": "8-38", "part": "8000", "href": "sections/8050.html"}, {"sec": "8080", "title": "SEDIMENT POREWATER TESTING", "page": "8-48", "part": "8000", "href": "sections/8080.html"}, {"sec": "8110", "title": "ALGAE", "page": "8-52", "part": "8000", "href": "sections/8110.html"}, {"sec": "8112", "title": "PHYTOPLANKTON", "page": "8-59", "part": "8000", "href": "sections/8112.html"}, {"sec": "8113", "title": "MARINE MACROALGAE", "page": "8-60", "part": "8000", "href": "sections/8113.html"}, {"sec": "8200", "title": "AQUATIC FLOWERING PLANTS", "page": "8-66", "part": "8000", "href": "sections/8200.html"}, {"sec": "8211", "title": "DUCKWEED", "page": "8-66", "part": "8000", "href": "sections/8211.html"}, {"sec": "8220", "title": "AQUATIC EMERGENT PLANTS", "page": "8-70", "part": "8000", "href": "sections/8220.html"}, {"sec": "8310", "title": "CILIATED PROTOZOA", "page": "8-74", "part": "8000", "href": "sections/8310.html"}, {"sec": "8420", "title": "ROTIFERS", "page": "8-80", "part": "8000", "href": "sections/8420.html"}, {"sec": "8510", "title": "ANNELIDS", "page": "8-84", "part": "8000", "href": "sections/8510.html"}, {"sec": "8610", "title": "MOLLUSKS", "page": "8-99", "part": "8000", "href": "sections/8610.html"}, {"sec": "8710", "title": "ARTHROPODS", "page": "8-110", "part": "8000", "href": "sections/8710.html"}, {"sec": "8711", "title": "DAPHNIA", "page": "8-110", "part": "8000", "href": "sections/8711.html"}, {"sec": "8712", "title": "CERIODAPHNIA", "page": "8-116", "part": "8000", "href": "sections/8712.html"}, {"sec": "8714", "title": "MYSIDS", "page": "8-121", "part": "8000", "href": "sections/8714.html"}, {"sec": "8740", "title": "DECAPODS", "page": "8-131", "part": "8000", "href": "sections/8740.html"}, {"sec": "8750", "title": "AQUATIC INSECTS", "page": "8-143", "part": "8000", "href": "sections/8750.html"}, {"sec": "8921", "title": "FATHEAD MINNOW", "page": "8-171", "part": "8000", "href": "sections/8921.html"}, {"sec": "8930", "title": "AMPHIBIANS (PROPOSED)", "page": "8-180", "part": "8000", "href": "sections/8930.html"}, {"sec": "9010", "title": "INTRODUCTION", "page": "9-1", "part": "9000", "href": "sections/9010.html"}, {"sec": "9020", "title": "QUALITY ASSURANCE /QUALITY CONTROL", "page": "9-2", "part": "9000", "href": "sections/9020.html"}, {"sec": "9030", "title": "LABORATORY APPARATUS", "page": "9-29", "part": "9000", "href": "sections/9030.html"}, {"sec": "9040", "title": "WASHING AND STERILIZATION", "page": "9-33", "part": "9000", "href": "sections/9040.html"}, {"sec": "9050", "title": "PREPARATION OF CULTURE MEDIA", "page": "9-34", "part": "9000", "href": "sections/9050.html"}, {"sec": "9060", "title": "SAMPLES", "page": "9-36", "part": "9000", "href": "sections/9060.html"}, {"sec": "9211", "title": "RAPID DETECTION METHODS", "page": "9-40", "part": "9000", "href": "sections/9211.html"}, {"sec": "9212", "title": "STRESSED MICROORGANISMS", "page": "9-42", "part": "9000", "href": "sections/9212.html"}, {"sec": "9213", "title": "RECREATIONAL WATERS", "page": "9-45", "part": "9000", "href": "sections/9213.html"}, {"sec": "9215", "title": "HETEROTROPHIC PLATE COUNT", "page": "9-53", "part": "9000", "href": "sections/9215.html"}, {"sec": "9216", "title": "DIRECT TOTAL MICROBIAL COUNT", "page": "9-60", "part": "9000", "href": "sections/9216.html"}, {"sec": "9217", "title": "ASSIMILABLE ORGANIC CARBON", "page": "9-62", "part": "9000", "href": "sections/9217.html"}, {"sec": "9218", "title": "AEROBIC ENDOSPORES", "page": "9-67", "part": "9000", "href": "sections/9218.html"}, {"sec": "9224", "title": "DETECTION OF COLIPHAGES", "page": "9-102", "part": "9000", "href": "sections/9224.html"}, {"sec": "9240", "title": "IRON AND SULFUR BACTERIA", "page": "9-123", "part": "9000", "href": "sections/9240.html"}, {"sec": "9245", "title": "NITRIFYING BACTERIA", "page": "9-142", "part": "9000", "href": "sections/9245.html"}, {"sec": "9250", "title": "DETECTION OF ACTINOMYCETES", "page": "9-145", "part": "9000", "href": "sections/9250.html"}, {"sec": "9260", "title": "DETECTION OF PATHOGENIC BACTERIA", "page": "9-149", "part": "9000", "href": "sections/9260.html"}, {"sec": "9510", "title": "DETECTION OF ENTERIC VIRUSES", "page": "9-191", "part": "9000", "href": "sections/9510.html"}, {"sec": "9610", "title": "DETECTION OF FUNGI", "page": "9-208", "part": "9000", "href": "sections/9610.html"}, {"sec": "9711", "title": "PATHOGENIC PROTOZOA", "page": "9-219", "part": "9000", "href": "sections/9711.html"}];
+    function escapeHtml(str){
+      return String(str).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+    }
+    const q = document.getElementById("q");
+    const count = document.getElementById("count");
+    const tbody = document.getElementById("rows");
+
+    function render(list){
+      tbody.innerHTML = "";
+      for(const s of list){
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><span class="tag">${escapeHtml(s.sec)}</span></td>
+          <td><a href="${escapeHtml(s.href)}">${escapeHtml(s.title)}</a></td>
+          <td>${escapeHtml(s.part)}</td>
+          <td>${escapeHtml(s.page)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+      count.textContent = `${list.length} section${list.length===1?"":"s"}`;
+    }
+
+    function apply(){
+      const t = q.value.trim().toLowerCase();
+      const filtered = SECTIONS.filter(s => {
+        if(!t) return true;
+        const hay = `${s.sec} ${s.title} part ${s.part}`.toLowerCase();
+        return hay.includes(t);
+      });
+      render(filtered);
+    }
+
+    q.addEventListener("input", apply);
+    render(SECTIONS);
+  </script>
+</body>
+</html>
